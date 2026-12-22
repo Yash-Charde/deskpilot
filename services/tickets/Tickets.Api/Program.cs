@@ -10,6 +10,9 @@ builder.Services.AddControllers().AddJsonOptions(o =>
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
+// turn on the health check feature
+builder.Services.AddHealthChecks();
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -21,5 +24,8 @@ if (app.Environment.IsDevelopment())
 app.UseAuthorization();
 
 app.MapControllers();
+
+// GET /health answers "Healthy" while the app is working
+app.MapHealthChecks("/health");
 
 app.Run();

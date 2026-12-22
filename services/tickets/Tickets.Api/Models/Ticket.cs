@@ -1,7 +1,7 @@
 namespace Tickets.Api.Models;
 
 public enum TicketCategory { Billing, Technical, Account, HrPayroll }
-public enum TikcetStatus { Open, InProgress, Resolved }
+public enum TicketStatus { Open, InProgress, Resolved }
 
 public class Ticket
 {
@@ -9,6 +9,6 @@ public class Ticket
     public required string Title { get; set; }
     public required string Description { get; set; }
     public TicketCategory Category { get; set; }
-    public TikcetStatus Status { get; set; } = TikcetStatus.Open;
+    public TicketStatus Status { get; set; } = TicketStatus.Open;
     public DateTime CreatedAt { get; init; } = DateTime.UtcNow;
 }
