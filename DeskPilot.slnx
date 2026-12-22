@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/services/" />
+  <Folder Name="/services/tickets/">
+    <Project Path="services/tickets/Tickets.Api/Tickets.Api.csproj" />
+  </Folder>
+</Solution>

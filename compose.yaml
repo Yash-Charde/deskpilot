@@ -1,0 +1,11 @@
+services:
+  tickets:
+    build: ./services/tickets
+    image: deskpilot/tickets:dev
+    ports: 
+      - "5101:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
