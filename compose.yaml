@@ -4,6 +4,11 @@ services:
     image: deskpilot/tickets:dev
     ports: 
       - "5101:8080"
+    environment:
+      ConnectionStrings__TicketsDb: "Host=postgres;Port=5432;Database=tickets;Username=deskpilot;Password=${POSTGRES_PASSWORD:?set it in .env}"
+    depends_on:
+      postgres:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/health"]
       interval: 10s

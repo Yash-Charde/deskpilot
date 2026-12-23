@@ -1,27 +1,33 @@
-using System.Collections.Concurrent; 
-using Microsoft.AspNetCore.Mvc; // ControllerBase, HttpGet, Ok, NotFound, Created
+using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Mvc;
+using Tickets.Api.Data;
 using Tickets.Api.Models;
 
 namespace Tickets.Api.Controllers;
 
-// Adds API behavior, such as an automatic 400 when the input is invalid
 [ApiController]
 [Route("api/tickets")]
-public class TicketsController : ControllerBase
+public class TicketsController(TicketsDbContext db) : ControllerBase
 {
-    // static: ASP.NET creates a new controller for every request,
-    // so without static the tickets would vanish after each one.
-    // ConcurrentDictionary: safe when many requests arrive together.
-    private static readonly ConcurrentDictionary<Guid, Ticket> Store = new();
-
     [HttpGet]
-    public ActionResult<IEnumerable<Ticket>> GetAll() =>
-        Ok(Store.Values.OrderByDescending(t => t.CreatedAt));
+    public async Task<ActionResult<IEnumerable<Ticket>>> GetAll(CancellationToken cancellationToken)
+    {
+        var tickets = await db.Tickets
+            .AsNoTracking()
+            .OrderByDescending(t => t.CreatedAt)
+            .ToListAsync(cancellationToken);
+
+        return Ok(tickets);
+    }
 
     [HttpGet("{id:guid}")]
-    public ActionResult<Ticket> GetById(Guid id)
+    public async Task<ActionResult<Ticket>> GetById(Guid id, CancellationToken cancellationToken)
     {
-        if (!Store.TryGetValue(id, out Ticket? ticket))
+        var ticket = await db.Tickets
+            .AsNoTracking()
+            .FirstOrDefaultAsync(t => t.Id == id, cancellationToken);
+
+        if (ticket is null)
         {
             return NotFound();
         }
@@ -30,7 +36,7 @@ public class TicketsController : ControllerBase
     }
 
     [HttpPost]
-    public ActionResult<Ticket> Create(CreateTicketRequest request)
+    public async Task<ActionResult<Ticket>> Create(CreateTicketRequest request, CancellationToken cancellationToken)
     {
         var ticket = new Ticket
         {
@@ -39,7 +45,8 @@ public class TicketsController : ControllerBase
             Category = request.Category!.Value
         };
 
-        Store[ticket.Id] = ticket;
+        db.Tickets.Add(ticket);
+        await db.SaveChangesAsync(cancellationToken);
 
         return Created($"/api/tickets/{ticket.Id}", ticket);
     }
