@@ -2,5 +2,6 @@
   <Folder Name="/services/" />
   <Folder Name="/services/tickets/">
     <Project Path="services/tickets/Tickets.Api/Tickets.Api.csproj" />
+    <Project Path="services/tickets/Tickets.UnitTests/Tickets.UnitTests.csproj" />
   </Folder>
 </Solution>
