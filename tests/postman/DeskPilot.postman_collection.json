@@ -1,0 +1,429 @@
+{
+  "info": {
+    "_postman_id": "4e5e925d-87f3-4608-83f9-213581129d02",
+    "name": "DeskPilot",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "55543076"
+  },
+  "item": [
+    {
+      "name": "Create ticket",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"returns 201\", () => pm.response.to.have.status(201));",
+              "",
+              "// Save the new ticket's id, so the next requests can use {{ticketId}}",
+              "const ticket = pm.response.json();",
+              "pm.collectionVariables.set(\"ticketId\", ticket.id);",
+              "",
+              "pm.test(\"a new ticket is Open\", () => pm.expect(ticket.status).to.eql(\"Open\"));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"title\": \"Postman test\",\n    \"description\": \"Test\",\n    \"category\": \"Billing\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/tickets",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "tickets"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Get ticket",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"returns 200\", () => pm.response.to.have.status(200));",
+              "",
+              "pm.test(\"returns the ticket we created\", () => {",
+              "    pm.expect(pm.response.json().id).to.eql(pm.collectionVariables.get(\"ticketId\"));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/tickets/{{ticketId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "tickets",
+            "{{ticketId}}"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "List all tickets",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"returns 200\", () => pm.response.to.have.status(200));",
+              "",
+              "const page = pm.response.json();",
+              "",
+              "pm.test(\"uses the default page and size\", () => {",
+              "    pm.expect(page.page).to.eql(1);",
+              "    pm.expect(page.pageSize).to.eql(20);",
+              "});",
+              "",
+              "// We just created this ticket, so it should be first",
+              "pm.test(\"newest ticket comes first\", () => {",
+              "    pm.expect(page.items[0].id).to.eql(pm.collectionVariables.get(\"ticketId\"));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"title\": \"Postman test\",\n    \"description\": \"Test\",\n    \"category\": \"Billing\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/tickets",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "tickets"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "List Billing tickets",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"returns 200\", () => pm.response.to.have.status(200));",
+              "",
+              "const page = pm.response.json();",
+              "",
+              "pm.test(\"returns at most 5 tickets\", () => pm.expect(page.items.length).to.be.at.most(5));",
+              "",
+              "// Check every ticket, not just the first",
+              "pm.test(\"returns only Billing tickets\", () => {",
+              "    page.items.forEach(t => pm.expect(t.category).to.eql(\"Billing\"));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/tickets?category=Billing&pageSize=5",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "tickets"
+          ],
+          "query": [
+            {
+              "key": "category",
+              "value": "Billing"
+            },
+            {
+              "key": "pageSize",
+              "value": "5"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Start ticket",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"returns 200\", () => pm.response.to.have.status(200));",
+              "",
+              "pm.test(\"status is InProgress\", () => {",
+              "    pm.expect(pm.response.json().status).to.eql(\"InProgress\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/tickets/{{ticketId}}/start",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "tickets",
+            "{{ticketId}}",
+            "start"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Resolve without a note",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// The API should refuse this, so 400 is the right answer",
+              "pm.test(\"returns 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"reason\": \"Other\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/tickets/{{ticketId}}/resolve",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "tickets",
+            "{{ticketId}}",
+            "resolve"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Resolve ticket",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"returns 200\", () => pm.response.to.have.status(200));",
+              "",
+              "pm.test(\"status is Resolved\", () => {",
+              "    pm.expect(pm.response.json().status).to.eql(\"Resolved\");",
+              "});",
+              "",
+              "pm.test(\"resolutionReason is Solved\", () => {",
+              "    pm.expect(pm.response.json().resolutionReason).to.eql(\"Solved\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"reason\": \"Solved\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/tickets/{{ticketId}}/resolve",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "tickets",
+            "{{ticketId}}",
+            "resolve"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Resolve again",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"returns 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"reason\": \"Solved\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/tickets/{{ticketId}}/resolve",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "tickets",
+            "{{ticketId}}",
+            "resolve"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Undo Resolve",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"returns 200\", () => pm.response.to.have.status(200));",
+              "",
+              "pm.test(\"status is InProgress\", () => {",
+              "    pm.expect(pm.response.json().status).to.eql(\"InProgress\");",
+              "});",
+              "",
+              "pm.test(\"resolvedAt is null\", () => {",
+              "    pm.expect(pm.response.json().resolvedAt).to.be.null;",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/tickets/{{ticketId}}/undo-resolve",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "tickets",
+            "{{ticketId}}",
+            "undo-resolve"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Unknown ticket",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"returns 404\", () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/tickets/00000000-0000-0000-0000-000000000000",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "tickets",
+            "00000000-0000-0000-0000-000000000000"
+          ]
+        }
+      },
+      "response": []
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5101"
+    },
+    {
+      "key": "ticketId",
+      "value": ""
+    }
+  ]
+}
