@@ -10,14 +10,32 @@ namespace Tickets.Api.Controllers;
 public class TicketsController(TicketsDbContext db) : ControllerBase
 {
     [HttpGet]
-    public async Task<ActionResult<IEnumerable<Ticket>>> GetAll(CancellationToken cancellationToken)
+    public async Task<ActionResult<PagedResult<Ticket>>> GetAll([FromQuery] TicketQuery query, CancellationToken cancellationToken)
     {
-        var tickets = await db.Tickets
-            .AsNoTracking()
+        IQueryable<Ticket> tickets = db.Tickets.AsNoTracking();
+
+        if (query.Status is TicketStatus status)
+            tickets = tickets.Where(t => t.Status == status);
+        
+        if (query.Category is TicketCategory category)
+            tickets = tickets.Where(t => t.Category == category);
+
+        if (!query.IncludeArchived)
+        {
+            var archiveDate = DateTime.UtcNow.AddMonths(-Ticket.ArchiveAfterMonths);
+            tickets = tickets.Where(t => t.ResolvedAt == null || t.ResolvedAt > archiveDate);
+        }
+
+        var totalCount = await tickets.CountAsync(cancellationToken);
+
+        var items = await tickets
             .OrderByDescending(t => t.CreatedAt)
+            .ThenByDescending(t => t.Id)
+            .Skip((query.Page - 1) * query.PageSize)
+            .Take(query.PageSize)
             .ToListAsync(cancellationToken);
 
-        return Ok(tickets);
+        return Ok(new PagedResult<Ticket>(items, query.Page, query.PageSize, totalCount));
     }
 
     [HttpGet("{id:guid}")]
