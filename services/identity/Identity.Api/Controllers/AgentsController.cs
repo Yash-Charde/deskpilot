@@ -1,0 +1,32 @@
+using Identity.Api.Data;
+using Identity.Api.Models;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+namespace Identity.Api.Controllers;
+
+[ApiController]
+[Route("api/agents")]
+[Authorize(Roles = nameof(UserRole.Admin))]
+public class AgentsController(UsersDbContext db, IPasswordHasher<User> passwordHasher) : ControllerBase
+{
+    [HttpPost]
+    public async Task<ActionResult<UserResponse>> CreateAgent(RegisterRequest request, CancellationToken cancellationToken)
+    {
+        var email = request.Email.Trim().ToLowerInvariant();
+
+        if (await db.Users.AnyAsync(u => u.Email == email, cancellationToken))
+            return Problem(statusCode: 409, title: "An account with this email already exists.");
+        
+        var user = new User { Email = email, FullName = request.FullName.Trim(), Role = UserRole.Agent };
+
+        user.PasswordHash = passwordHasher.HashPassword(user, request.Password);
+
+        db.Users.Add(user);
+        await db.SaveChangesAsync(cancellationToken);
+
+        return StatusCode(201, new UserResponse(user.Id, user.Email, user.FullName, user.Role));
+    }
+}

@@ -1,3 +1,4 @@
+using Identity.Api.Auth;
 using Identity.Api.Data;
 using Identity.Api.Models;
 using Microsoft.AspNetCore.Identity;
@@ -8,7 +9,7 @@ namespace Identity.Api.Controllers;
 
 [ApiController]
 [Route("api/auth")]
-public class AuthController(UsersDbContext db, IPasswordHasher<User> passwordHasher) : ControllerBase
+public class AuthController(UsersDbContext db, IPasswordHasher<User> passwordHasher, TokenService tokenService) : ControllerBase
 {
     [HttpPost("register")]
     public async Task<ActionResult<UserResponse>> Register(RegisterRequest request, CancellationToken cancellationToken)
@@ -26,5 +27,18 @@ public class AuthController(UsersDbContext db, IPasswordHasher<User> passwordHas
         await db.SaveChangesAsync(cancellationToken);
 
         return StatusCode(201, new UserResponse(user.Id, user.Email, user.FullName, user.Role));
+    }
+
+    [HttpPost("login")]
+    public async Task<ActionResult<LoginResponse>> Login(LoginRequest request, CancellationToken cancellationToken)
+    {
+        var email = request.Email.Trim().ToLowerInvariant();
+        var user = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Email == email, cancellationToken);
+
+        if (user is null || passwordHasher.VerifyHashedPassword(
+                user, user.PasswordHash, request.Password) == PasswordVerificationResult.Failed)
+            return Problem(statusCode: 401, title: "Email or password is incorrect.");
+
+        return Ok(tokenService.CreateLogin(user));
     }
 }

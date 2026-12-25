@@ -1,0 +1,3 @@
+# Don't send Mac build output into the Linux image
+**/bin/
+**/obj/

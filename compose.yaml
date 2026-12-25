@@ -15,6 +15,25 @@ services:
       timeout: 3s
       retries: 3
 
+  identity:
+    build: ./services/identity
+    image: deskpilot/identity:dev
+    ports:
+      - "5102:8080"
+    environment:
+      ConnectionStrings__IdentityDb: "Host=postgres;Port=5432;Database=identity;Username=deskpilot;Password=${POSTGRES_PASSWORD:?set it in .env}"
+      Jwt__Key: ${JWT_KEY:?set it in .env}
+      Admin__Email: ${ADMIN_EMAIL:?set it in .env}
+      Admin__Password: ${ADMIN_PASSWORD:?set it in .env}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+
   postgres:
     image: postgres:18
     environment:
