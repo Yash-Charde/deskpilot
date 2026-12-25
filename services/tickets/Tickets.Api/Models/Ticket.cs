@@ -9,6 +9,8 @@ public class Ticket
     public static readonly TimeSpan UndoWindow = TimeSpan.FromDays(7);
     public const int ArchiveAfterMonths = 6;
     public Guid Id { get; init; } = Guid.NewGuid();
+    public required Guid CustomerId { get; init; }
+    public required Guid CreatedById { get; init; }
     public required string Title { get; set; }
     public required string Description { get; set; }
     public TicketCategory Category { get; set; }

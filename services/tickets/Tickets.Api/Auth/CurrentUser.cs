@@ -1,0 +1,20 @@
+using System.Security.Claims;
+
+namespace Tickets.Api.Auth;
+
+public static class Roles
+{
+    public const string Agent = "Agent";
+    public const string Admin = "Admin";
+    
+    public const string Staff = Agent + "," + Admin;
+}
+
+public static class CurrentUser
+{
+    public static Guid GetUserId(this ClaimsPrincipal user) =>
+        Guid.Parse(user.FindFirstValue("sub")!);
+
+    public static bool IsStaff(this ClaimsPrincipal user) =>
+        user.IsInRole(Roles.Agent) || user.IsInRole(Roles.Admin);
+}

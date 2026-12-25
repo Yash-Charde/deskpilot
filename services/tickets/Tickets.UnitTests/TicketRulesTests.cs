@@ -10,7 +10,9 @@ public class TicketRulesTests
     {
         Title = "Test",
         Description = "Test",
-        Category = TicketCategory.Technical
+        Category = TicketCategory.Technical,
+        CustomerId = Guid.NewGuid(),
+        CreatedById = Guid.NewGuid(),
     };
 
     [Fact]

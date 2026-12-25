@@ -31,6 +31,7 @@ public class TicketsDbContext(DbContextOptions<TicketsDbContext> options) : DbCo
             ticket.Property(t => t.Status).HasConversion<string>().HasMaxLength(20);
 
             ticket.HasIndex(t => t.CreatedAt);
+            ticket.HasIndex(t => new { t.CustomerId, t.CreatedAt });
 
             ticket.Property(t => t.ResolutionReason).HasConversion<string>().HasMaxLength(30);
             ticket.Property(t => t.ResolutionNote).HasMaxLength(500);
