@@ -6,6 +6,7 @@ services:
       - "5101:8080"
     environment:
       ConnectionStrings__TicketsDb: "Host=postgres;Port=5432;Database=tickets;Username=deskpilot;Password=${POSTGRES_PASSWORD:?set it in .env}"
+      Jwt__Key: ${JWT_KEY:?set it in .env}
     depends_on:
       postgres:
         condition: service_healthy

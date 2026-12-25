@@ -2,9 +2,12 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Mvc;
 using Tickets.Api.Data;
 using Tickets.Api.Models;
+using Microsoft.AspNetCore.Authorization;
+using Tickets.Api.Auth;
 
 namespace Tickets.Api.Controllers;
 
+[Authorize]
 [ApiController]
 [Route("api/tickets")]
 public class TicketsController(TicketsDbContext db) : ControllerBase
@@ -13,6 +16,13 @@ public class TicketsController(TicketsDbContext db) : ControllerBase
     public async Task<ActionResult<PagedResult<Ticket>>> GetAll([FromQuery] TicketQuery query, CancellationToken cancellationToken)
     {
         IQueryable<Ticket> tickets = db.Tickets.AsNoTracking();
+
+        var userId = User.GetUserId();
+
+        if (!User.IsStaff())
+        {
+            tickets = tickets.Where(t => t.CustomerId == userId);
+        } 
 
         if (query.Status is TicketStatus status)
             tickets = tickets.Where(t => t.Status == status);
@@ -41,9 +51,12 @@ public class TicketsController(TicketsDbContext db) : ControllerBase
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<Ticket>> GetById(Guid id, CancellationToken cancellationToken)
     {
+        var userId = User.GetUserId();
+        var isStaff = User.IsStaff();
+
         var ticket = await db.Tickets
             .AsNoTracking()
-            .FirstOrDefaultAsync(t => t.Id == id, cancellationToken);
+            .FirstOrDefaultAsync(t => t.Id == id && (isStaff || t.CustomerId == userId), cancellationToken);
 
         if (ticket is null)
         {
@@ -56,10 +69,27 @@ public class TicketsController(TicketsDbContext db) : ControllerBase
     [HttpPost]
     public async Task<ActionResult<Ticket>> Create(CreateTicketRequest request, CancellationToken cancellationToken)
     {
+        var userId = User.GetUserId();
+        Guid customerId;
+
+        if (User.IsStaff())
+        {
+            if (request.CustomerId is null)
+            {
+                ModelState.AddModelError(nameof(request.CustomerId), "Choose the customer this ticket is for.");
+                return ValidationProblem(ModelState);
+            }
+            customerId = request.CustomerId.Value;
+        }
+        else
+        {
+            customerId = userId;
+        }
+
         if (request.ReferenceToId is Guid previousId)
         {
             var isResolved = await db.Tickets.AnyAsync(
-                t => t.Id == previousId && t.Status == TicketStatus.Resolved, cancellationToken
+                t => t.Id == previousId && t.CustomerId == customerId && t.Status == TicketStatus.Resolved, cancellationToken
             );
             var hasReference = await db.Tickets.AnyAsync(
                 t => t.ReferenceToId == previousId, cancellationToken
@@ -76,7 +106,9 @@ public class TicketsController(TicketsDbContext db) : ControllerBase
             Title = request.Title,
             Description = request.Description,
             Category = request.Category!.Value,
-            ReferenceToId = request.ReferenceToId
+            ReferenceToId = request.ReferenceToId,
+            CustomerId = customerId,
+            CreatedById = userId,
         };
 
         db.Tickets.Add(ticket);
@@ -85,6 +117,7 @@ public class TicketsController(TicketsDbContext db) : ControllerBase
         return Created($"/api/tickets/{ticket.Id}", ticket);
     }
 
+    [Authorize(Roles = Roles.Staff)]
     [HttpPost("{id:guid}/start")]
     public async Task<ActionResult<Ticket>> Start(Guid id, CancellationToken cancellationToken)
     {
@@ -98,6 +131,7 @@ public class TicketsController(TicketsDbContext db) : ControllerBase
         return Ok(ticket);
     }
 
+    [Authorize(Roles = Roles.Staff)]
     [HttpPost("{id:guid}/resolve")]
     public async Task<ActionResult<Ticket>> Resolve(Guid id, ResolveTicketRequest request, CancellationToken cancellationToken)
     {
@@ -111,6 +145,7 @@ public class TicketsController(TicketsDbContext db) : ControllerBase
         return Ok(ticket);
     }
 
+    [Authorize(Roles = Roles.Staff)]
     [HttpPost("{id:guid}/undo-resolve")]
     public async Task<ActionResult<Ticket>> UndoResolve(Guid id, CancellationToken cancellationToken)
     {
