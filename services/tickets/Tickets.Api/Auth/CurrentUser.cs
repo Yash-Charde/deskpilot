@@ -17,4 +17,7 @@ public static class CurrentUser
 
     public static bool IsStaff(this ClaimsPrincipal user) =>
         user.IsInRole(Roles.Agent) || user.IsInRole(Roles.Admin);
+
+    public static string GetUserName(this ClaimsPrincipal user) =>
+        user.FindFirstValue("name") ?? "Unknown";
 }
