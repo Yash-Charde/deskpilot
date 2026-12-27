@@ -112,22 +112,49 @@ public class TicketsController(TicketsDbContext db) : ControllerBase
         };
 
         db.Tickets.Add(ticket);
+        AddEvent(ticket, TicketEventType.Created);
         await db.SaveChangesAsync(cancellationToken);
 
         return Created($"/api/tickets/{ticket.Id}", ticket);
     }
 
     [Authorize(Roles = Roles.Staff)]
-    [HttpPost("{id:guid}/start")]
-    public async Task<ActionResult<Ticket>> Start(Guid id, CancellationToken cancellationToken)
+    [HttpPost("{id:guid}/claim")]
+    public async Task<ActionResult<Ticket>> Claim(Guid id, CancellationToken cancellationToken)
     {
         var ticket = await db.Tickets.FirstOrDefaultAsync(t => t.Id == id, cancellationToken);
         if (ticket is null) return NotFound();
 
-        if (!ticket.Start())
-            return Problem(statusCode: 409, title: "Only an open ticket can be started.");
+        if (!ticket.Claim(User.GetUserId(), User.GetUserName(), DateTime.UtcNow))
+            return Problem(statusCode: 409, title: "Only an open ticket can be claimed.");
+
+        AddEvent(ticket, TicketEventType.Claimed);
+
+        if (!await TrySaveAsync(cancellationToken))
+            return Problem(statusCode: 409, title: "Someone else just changed this ticket. Refresh and try again.");
         
-        await db.SaveChangesAsync(cancellationToken);
+        return Ok(ticket);
+    }
+
+    [Authorize(Roles = Roles.Staff)]
+    [HttpPost("{id:guid}/unclaim")]
+    public async Task<ActionResult<Ticket>> UnClaim(Guid id, UnclaimTicketRequest request, CancellationToken cancellationToken)
+    {
+        var ticket = await db.Tickets.FirstOrDefaultAsync(t => t.Id == id, cancellationToken);
+        if (ticket is null) return NotFound();
+
+        if (ticket.Status != TicketStatus.InProgress)
+            return Problem(statusCode: 409, title: "Only an in-progress ticket can be unclaimed.");
+
+        if (!ticket.CanBeHandledBy(User.GetUserId(), User.IsInRole(Roles.Admin)))
+            return Problem(statusCode: 403, title: "Only the agent who claimed this ticket, or an admin, can unclaim it.");
+
+        ticket.Unclaim();
+        AddEvent(ticket, TicketEventType.Unclaimed, request.Comment);
+
+        if (!await TrySaveAsync(cancellationToken))
+            return Problem(statusCode: 409, title: "Someone else just changed this ticket. Refresh and try again.");
+
         return Ok(ticket);
     }
 
@@ -138,10 +165,18 @@ public class TicketsController(TicketsDbContext db) : ControllerBase
         var ticket = await db.Tickets.FirstOrDefaultAsync(t => t.Id == id, cancellationToken);
         if (ticket is null) return NotFound();
 
-        if (!ticket.Resolve(request.Reason!.Value, request.Note, DateTime.UtcNow))
-            return Problem(statusCode: 409, title: "This ticket is already resolved.");
+        if (ticket.Status != TicketStatus.InProgress)
+            return Problem(statusCode: 409, title: "Only a claimed ticket can be resolved.");
 
-        await db.SaveChangesAsync(cancellationToken);
+        if (!ticket.CanBeHandledBy(User.GetUserId(), User.IsInRole(Roles.Admin)))
+            return Problem(statusCode: 403, title: "Only the agent who claimed this ticket, or an admin, can resolve it.");
+
+        ticket.Resolve(User.GetUserId(), request.Reason!.Value, request.Note, DateTime.UtcNow);
+        AddEvent(ticket, TicketEventType.Resolved, request.Note);
+
+        if (!await TrySaveAsync(cancellationToken))
+            return Problem(statusCode: 409, title: "Someone else just changed this ticket. Refresh and try again.");
+
         return Ok(ticket);
     }
 
@@ -161,5 +196,36 @@ public class TicketsController(TicketsDbContext db) : ControllerBase
 
         await db.SaveChangesAsync(cancellationToken);
         return Ok(ticket);
+    }
+
+    [Authorize(Roles = Roles.Staff)]
+    [HttpGet("{id:guid}/history")]
+    public async Task<ActionResult<IEnumerable<TicketEvent>>> GetHistory(Guid id, CancellationToken cancellationToken) =>
+        Ok(await db.TicketEvents.AsNoTracking()
+            .Where(e => e.TicketId == id)
+            .OrderBy(e => e.CreatedAt)
+            .ToListAsync(cancellationToken));
+
+    private void AddEvent(Ticket ticket, TicketEventType type, string? comment = null) =>
+        db.TicketEvents.Add(new TicketEvent
+        {
+            TicketId = ticket.Id,
+            Type = type,
+            UserId = User.GetUserId(),
+            UserName = User.GetUserName(),
+            Comment = comment
+        });
+
+    private async Task<bool> TrySaveAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+            return true;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return false;
+        }
     }
 }
