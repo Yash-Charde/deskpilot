@@ -1,6 +1,6 @@
 namespace Tickets.Api.Models;
 
-public enum TicketEventType { Created, Claimed, Unclaimed, Resolved, Resolve, ReopenRequested, ReopenApproved, ReopenRejected, Closed }
+public enum TicketEventType { Created, Claimed, Unclaimed, Resolved, ReopenRequested, ReopenApproved, ReopenRejected, Closed }
 
 public class TicketEvent
 {
