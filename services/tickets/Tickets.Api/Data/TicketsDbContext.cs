@@ -33,9 +33,13 @@ public class TicketsDbContext(DbContextOptions<TicketsDbContext> options) : DbCo
             ticket.Property(t => t.Status).HasConversion<string>().HasMaxLength(20).IsConcurrencyToken();
             ticket.Property(t => t.ClaimedById).IsConcurrencyToken();
             ticket.Property(t => t.ClaimedByName).HasMaxLength(100);
+            ticket.Property(t => t.Reopen).HasConversion<string>().HasMaxLength(20).IsConcurrencyToken();
+            ticket.Property(t => t.ReopenReason).HasMaxLength(500);
+            ticket.Property(t => t.ReopenAnswer).HasMaxLength(500);
 
             ticket.HasIndex(t => t.CreatedAt);
             ticket.HasIndex(t => new { t.CustomerId, t.CreatedAt });
+            ticket.HasIndex(t => new { t.Status, t.ResolvedAt });
 
             ticket.Property(t => t.ResolutionReason).HasConversion<string>().HasMaxLength(30);
             ticket.Property(t => t.ResolutionNote).HasMaxLength(500);

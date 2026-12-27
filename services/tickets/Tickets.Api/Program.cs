@@ -4,6 +4,7 @@ using Microsoft.IdentityModel.Tokens;
 using System.Text.Json.Serialization;
 using Microsoft.EntityFrameworkCore;
 using Tickets.Api.Data;
+using Tickets.Api.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -21,6 +22,8 @@ builder.Services.AddHealthChecks();
 // one DbContext per request, using PostgreSQL
 builder.Services.AddDbContext<TicketsDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("TicketsDb")));
+
+builder.Services.AddHostedService<TicketCloser>();
 
 var jwtKey = builder.Configuration["Jwt:Key"] ?? "";
 

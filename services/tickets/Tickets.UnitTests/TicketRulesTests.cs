@@ -23,6 +23,13 @@ public class TicketRulesTests
         return ticket;
     }
 
+    private static Ticket ResolvedTicket()
+    {
+        var ticket = ClaimedTicket();
+        ticket.Resolve(AgentId, ResolutionReason.Solved, "Test", Now);
+        return ticket;
+    }
+
     [Fact]
     public void Claim_OpenTicket_BecomesInProgress()
     {
@@ -60,21 +67,6 @@ public class TicketRulesTests
         Assert.Equal(ResolutionReason.Solved, ticket.ResolutionReason);
     }
 
-    [Theory]
-    [InlineData(0, true)]
-    [InlineData(6, true)]
-    [InlineData(7, true)]
-    [InlineData(8, false)]
-    public void UndoResolve_IsAllowedForSevenDays(int daysLater, bool expected)
-    {
-        var ticket = ClaimedTicket();
-        ticket.Resolve(AgentId, ResolutionReason.Solved, null, Now);
-
-        var undone = ticket.UndoResolve(Now.AddDays(daysLater));
-
-        Assert.Equal(expected, undone);
-    }
-
     [Fact]
     public void Claim_ResolvedTicket_ReturnsFalse()
     {
@@ -85,21 +77,6 @@ public class TicketRulesTests
 
         Assert.False(started);
         Assert.Equal(TicketStatus.Resolved, ticket.Status);
-    }
-
-    [Fact]
-    public void UndoResolve_ClearsReasonNoteAndDate()
-    {
-        var ticket = ClaimedTicket();
-        ticket.Resolve(AgentId, ResolutionReason.Solved, "Test", Now);
-
-        var undone = ticket.UndoResolve(Now.AddDays(1));
-
-        Assert.True(undone);
-        Assert.Equal(TicketStatus.InProgress, ticket.Status);
-        Assert.Null(ticket.ResolutionReason);
-        Assert.Null(ticket.ResolutionNote);
-        Assert.Null(ticket.ResolvedAt);
     }
 
     [Fact]
@@ -123,5 +100,62 @@ public class TicketRulesTests
         Assert.True(unclaim);
         Assert.Equal(TicketStatus.Open, ticket.Status);
         Assert.Null(ticket.ClaimedById);
+    }
+
+    [Theory]
+    [InlineData(2880, true)]
+    [InlineData(2895, true)]
+    [InlineData(2896, false)]
+    public void RequestReopen_IsAllowedUntilDeadline(int minutesLater, bool expected)
+    {
+        var ticket = ResolvedTicket();
+
+        Assert.Equal(expected, ticket.RequestReopen("Still broken", Now.AddMinutes(minutesLater)));
+    }
+
+    [Fact]
+    public void ApproveReopen_SendsTicketBackToSameAgent()
+    {
+        var ticket = ResolvedTicket();
+        ticket.RequestReopen("Still broken", Now);
+
+        Assert.True(ticket.ApproveReopen(isAdmin: false));
+        Assert.Equal(TicketStatus.InProgress, ticket.Status);
+        Assert.Equal(AgentId, ticket.ClaimedById);
+        Assert.Null(ticket.ResolvedAt);
+        Assert.False(ticket.Unclaim());
+    }
+
+    [Fact]
+    public void RequestReopen_AfterOneReopen_ReturnsFalse()
+    {
+        var ticket = ResolvedTicket();
+        ticket.RequestReopen("Still broken", Now);
+
+        Assert.True(ticket.ApproveReopen(isAdmin: false));
+        Assert.Equal(TicketStatus.InProgress, ticket.Status);
+        Assert.Equal(AgentId, ticket.ClaimedById);
+        Assert.Null(ticket.ResolvedAt);
+        Assert.True(ticket.Resolve(AgentId, ResolutionReason.Solved, "Resolve again", Now));
+        Assert.False(ticket.RequestReopen("Reopen again", Now));
+    }
+
+    [Fact]
+    public void Close_WithWaitingRequest_ReturnsFalse()
+    {
+        var ticket = ResolvedTicket();
+        ticket.RequestReopen("Still broken", Now);
+
+        Assert.False(ticket.Close(Now.AddDays(3)));
+        Assert.Equal(TicketStatus.Resolved, ticket.Status);
+    }
+
+    [Fact]
+    public void Close_AfterDeadline_BecomesClosed()
+    {
+        var ticket = ResolvedTicket();
+
+        Assert.True(ticket.Close(Now.AddDays(3)));
+        Assert.Equal(TicketStatus.Closed, ticket.Status);
     }
 }

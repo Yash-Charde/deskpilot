@@ -61,6 +61,22 @@ namespace Tickets.Api.Migrations
                     b.Property<Guid?>("ReferenceToId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Reopen")
+                        .IsConcurrencyToken()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("ReopenAnswer")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("ReopenReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<DateTime?>("ReopenRequestedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<string>("ResolutionNote")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
@@ -97,6 +113,8 @@ namespace Tickets.Api.Migrations
                         .IsUnique();
 
                     b.HasIndex("CustomerId", "CreatedAt");
+
+                    b.HasIndex("Status", "ResolvedAt");
 
                     b.ToTable("Tickets");
                 });
