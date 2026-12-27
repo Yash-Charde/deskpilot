@@ -9,18 +9,33 @@ namespace Identity.Api.Controllers;
 
 [ApiController]
 [Route("api/agents")]
-[Authorize(Roles = nameof(UserRole.Admin))]
+[Authorize]
 public class AgentsController(UsersDbContext db, IPasswordHasher<User> passwordHasher) : ControllerBase
 {
+    [Authorize(Roles = nameof(UserRole.TeamLead) + "," + nameof(UserRole.Admin))]
+    [HttpGet]
+    public async Task<ActionResult<IEnumerable<UserResponse>>> GetAll(CancellationToken cancellationToken)
+    {
+        var staff = await db.Users
+            .AsNoTracking()
+            .Where(u => u.Role == UserRole.Agent)
+            .OrderBy(u => u.FullName)
+            .Select(u => new UserResponse(u.Id, u.Email, u.FullName, u.Role))
+            .ToListAsync(cancellationToken);
+        
+        return Ok(staff);
+    }
+
+    [Authorize(Roles = nameof(UserRole.Admin))]
     [HttpPost]
-    public async Task<ActionResult<UserResponse>> CreateAgent(RegisterRequest request, CancellationToken cancellationToken)
+    public async Task<ActionResult<UserResponse>> CreateAgent(CreateStaffRequest request, CancellationToken cancellationToken)
     {
         var email = request.Email.Trim().ToLowerInvariant();
 
         if (await db.Users.AnyAsync(u => u.Email == email, cancellationToken))
             return Problem(statusCode: 409, title: "An account with this email already exists.");
         
-        var user = new User { Email = email, FullName = request.FullName.Trim(), Role = UserRole.Agent };
+        var user = new User { Email = email, FullName = request.FullName.Trim(), Role = request.Role!.Value };
 
         user.PasswordHash = passwordHasher.HashPassword(user, request.Password);
 

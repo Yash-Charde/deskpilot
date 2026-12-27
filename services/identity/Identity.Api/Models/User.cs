@@ -1,6 +1,6 @@
 namespace Identity.Api.Models;
 
-public enum UserRole { Customer, Agent, Admin }
+public enum UserRole { Customer, Agent, TeamLead, Admin }
 
 public class User
 {
