@@ -6,6 +6,7 @@ public class TicketQuery
 {
     public TicketStatus? Status { get; init; }
     public TicketCategory? Category { get; init; }
+    public ReopenState? Reopen { get; init; }
 
     [Range(1, 10_000)]
     public int Page { get; init; } = 1;

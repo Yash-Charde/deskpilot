@@ -29,6 +29,9 @@ public class TicketsController(TicketsDbContext db) : ControllerBase
         
         if (query.Category is TicketCategory category)
             tickets = tickets.Where(t => t.Category == category);
+        
+        if (query.Reopen is ReopenState reopen)
+            tickets = tickets.Where(t => t.Reopen == reopen);
 
         if (!query.IncludeArchived)
         {
@@ -89,7 +92,8 @@ public class TicketsController(TicketsDbContext db) : ControllerBase
         if (request.ReferenceToId is Guid previousId)
         {
             var isResolved = await db.Tickets.AnyAsync(
-                t => t.Id == previousId && t.CustomerId == customerId && t.Status == TicketStatus.Resolved, cancellationToken
+                t => t.Id == previousId && t.CustomerId == customerId
+                && (t.Status == TicketStatus.Resolved || t.Status == TicketStatus.Closed), cancellationToken
             );
             var hasReference = await db.Tickets.AnyAsync(
                 t => t.ReferenceToId == previousId, cancellationToken
@@ -118,7 +122,7 @@ public class TicketsController(TicketsDbContext db) : ControllerBase
         return Created($"/api/tickets/{ticket.Id}", ticket);
     }
 
-    [Authorize(Roles = Roles.Staff)]
+    [Authorize(Roles = Roles.CanClaim)]
     [HttpPost("{id:guid}/claim")]
     public async Task<ActionResult<Ticket>> Claim(Guid id, CancellationToken cancellationToken)
     {
@@ -136,7 +140,7 @@ public class TicketsController(TicketsDbContext db) : ControllerBase
         return Ok(ticket);
     }
 
-    [Authorize(Roles = Roles.Staff)]
+    [Authorize(Roles = Roles.CanClaim)]
     [HttpPost("{id:guid}/unclaim")]
     public async Task<ActionResult<Ticket>> UnClaim(Guid id, UnclaimTicketRequest request, CancellationToken cancellationToken)
     {
@@ -146,10 +150,12 @@ public class TicketsController(TicketsDbContext db) : ControllerBase
         if (ticket.Status != TicketStatus.InProgress)
             return Problem(statusCode: 409, title: "Only an in-progress ticket can be unclaimed.");
 
-        if (!ticket.CanBeHandledBy(User.GetUserId(), User.IsInRole(Roles.Admin)))
+        if (!ticket.CanBeHandledBy(User.GetUserId(), User.IsManager()))
             return Problem(statusCode: 403, title: "Only the agent who claimed this ticket, or an admin, can unclaim it.");
 
-        ticket.Unclaim();
+        if (!ticket.Unclaim())
+            return Problem(statusCode: 409, title: "A ticket that was sent back can't be unclaimed.");
+
         AddEvent(ticket, TicketEventType.Unclaimed, request.Comment);
 
         if (!await TrySaveAsync(cancellationToken))
@@ -168,8 +174,8 @@ public class TicketsController(TicketsDbContext db) : ControllerBase
         if (ticket.Status != TicketStatus.InProgress)
             return Problem(statusCode: 409, title: "Only a claimed ticket can be resolved.");
 
-        if (!ticket.CanBeHandledBy(User.GetUserId(), User.IsInRole(Roles.Admin)))
-            return Problem(statusCode: 403, title: "Only the agent who claimed this ticket, or an admin, can resolve it.");
+        if (!ticket.CanBeHandledBy(User.GetUserId(), User.IsManager()))
+            return Problem(statusCode: 403, title: "Only the agent who claimed this ticket, a team lead or an admin, can resolve it.");
 
         ticket.Resolve(User.GetUserId(), request.Reason!.Value, request.Note, DateTime.UtcNow);
         AddEvent(ticket, TicketEventType.Resolved, request.Note);
@@ -180,21 +186,62 @@ public class TicketsController(TicketsDbContext db) : ControllerBase
         return Ok(ticket);
     }
 
-    [Authorize(Roles = Roles.Staff)]
-    [HttpPost("{id:guid}/undo-resolve")]
-    public async Task<ActionResult<Ticket>> UndoResolve(Guid id, CancellationToken cancellationToken)
+    [Authorize(Roles = Roles.Customer)]
+    [HttpPost("{id:guid}/reopen-request")]
+    public async Task<ActionResult<Ticket>> RequestReopen(Guid id, ReasonRequest request, CancellationToken cancellationToken)
+    {
+        var userId = User.GetUserId();
+
+        var ticket = await db.Tickets.FirstOrDefaultAsync(t => t.Id == id && t.CustomerId == userId, cancellationToken);
+        if (ticket is null) return NotFound();
+
+        if (await db.Tickets.AnyAsync(t => t.ReferenceToId == id, cancellationToken))
+            return Problem(statusCode: 409, title: "Another ticket already refers to this one.");
+
+        if (!ticket.RequestReopen(request.Reason, DateTime.UtcNow))
+            return Problem(statusCode: 409, title: "This ticket can't be reopened. Create a new ticket that refers to it.");
+
+        AddEvent(ticket, TicketEventType.ReopenRequested, request.Reason);
+
+        if (!await TrySaveAsync(cancellationToken))
+            return Problem(statusCode: 409, title: "Someone else just changed this ticket. Refresh and try again.");
+
+        return Ok(ticket);
+    }
+
+    [Authorize(Roles = Roles.Managers)]
+    [HttpPost("{id:guid}/reopen-request/approve")]
+    public async Task<ActionResult<Ticket>> ApproveReopen(Guid id, CancellationToken cancellationToken)
     {
         var ticket = await db.Tickets.FirstOrDefaultAsync(t => t.Id == id, cancellationToken);
         if (ticket is null) return NotFound();
 
-        var isReferenced = await db.Tickets.AnyAsync(t => t.ReferenceToId == id, cancellationToken);
-        if (isReferenced)
-            return Problem(statusCode: 409, title: "Another ticket already refers to this one.");
+       if (!ticket.ApproveReopen(User.IsInRole(Roles.Admin)))
+        return Problem(statusCode: 409, title: "This ticket has no reopen request waiting.");
 
-        if (!ticket.UndoResolve(DateTime.UtcNow))
-            return Problem(statusCode: 409, title: "Only a ticket resolved in the last 7 days can be opened again.");
+        AddEvent(ticket, TicketEventType.ReopenApproved);
 
-        await db.SaveChangesAsync(cancellationToken);
+        if (!await TrySaveAsync(cancellationToken))
+            return Problem(statusCode: 409, title: "Someone else just changed this ticket. Refresh and try again.");
+        
+        return Ok(ticket);
+    }
+
+    [Authorize(Roles = Roles.Managers)]
+    [HttpPost("{id:guid}/reopen-request/reject")]
+    public async Task<ActionResult<Ticket>> RejectReopen(Guid id, ReasonRequest request, CancellationToken cancellationToken)
+    {
+        var ticket = await db.Tickets.FirstOrDefaultAsync(t => t.Id == id, cancellationToken);
+        if (ticket is null) return NotFound();
+
+       if (!ticket.RejectReopen(request.Reason))
+        return Problem(statusCode: 409, title: "This ticket has no reopen request waiting.");
+
+        AddEvent(ticket, TicketEventType.ReopenRejected, request.Reason);
+
+        if (!await TrySaveAsync(cancellationToken))
+            return Problem(statusCode: 409, title: "Someone else just changed this ticket. Refresh and try again.");
+        
         return Ok(ticket);
     }
 

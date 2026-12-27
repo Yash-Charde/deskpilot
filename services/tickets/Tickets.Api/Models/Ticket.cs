@@ -1,12 +1,14 @@
 namespace Tickets.Api.Models;
 
 public enum TicketCategory { Billing, Technical, Account, HrPayroll }
-public enum TicketStatus { Open, InProgress, Resolved }
+public enum TicketStatus { Open, InProgress, Resolved, Closed }
+public enum ReopenState { Requested, Approved, Rejected }
 public enum ResolutionReason { Solved, QuestionAnswered, Duplicate, NoResponse, CannotReproduce, Other }
 
 public class Ticket
 {
-    public static readonly TimeSpan UndoWindow = TimeSpan.FromDays(7);
+    public static readonly TimeSpan ReopenWindow = TimeSpan.FromHours(48);
+    public static readonly TimeSpan ReopenGrace = TimeSpan.FromMinutes(15);
     public const int ArchiveAfterMonths = 6;
     public Guid Id { get; init; } = Guid.NewGuid();
     public required Guid CustomerId { get; init; }
@@ -28,6 +30,10 @@ public class Ticket
 
     public ResolutionReason? ResolutionReason { get; private set; }
     public string? ResolutionNote { get; private set; }
+    public ReopenState? Reopen { get; private set; }
+    public DateTime? ReopenRequestedAt { get; private set; }
+    public string? ReopenReason { get; private set; }
+    public string? ReopenAnswer { get; private set; }
 
     public bool Claim(Guid agentId, string agentName, DateTime now)
     {
@@ -41,7 +47,7 @@ public class Ticket
 
     public bool Unclaim()
     {
-        if (Status != TicketStatus.InProgress) return false;
+        if (Status != TicketStatus.InProgress || Reopen == ReopenState.Approved) return false;
         Status = TicketStatus.Open;
         ClaimedById = null;
         ClaimedByName = null;
@@ -60,16 +66,49 @@ public class Ticket
         return true;
     }
 
-    public bool CanBeHandledBy(Guid userId, bool isAdmin) => isAdmin || ClaimedById == userId;
+    public bool CanBeHandledBy(Guid userId, bool isManager) => isManager || ClaimedById == userId;
 
-    public bool UndoResolve(DateTime now)
+    public bool RequestReopen(string reason, DateTime now)
     {
-        if (Status != TicketStatus.Resolved || now - ResolvedAt > UndoWindow) return false;
+        if (Status != TicketStatus.Resolved || Reopen is not null) return false;
+        if (now - ResolvedAt > ReopenWindow + ReopenGrace) return false;
+        Reopen = ReopenState.Requested;
+        ReopenReason = reason;
+        ReopenRequestedAt = now;
+        return true;
+    }
+
+    public bool ApproveReopen(bool isAdmin)
+    {
+        if (Status != TicketStatus.Resolved) return false;
+        if (Reopen != ReopenState.Requested && !isAdmin) return false;
+
+        Reopen = ReopenState.Approved;
         Status = TicketStatus.InProgress;
         ResolvedById = null;
         ResolvedAt = null;
         ResolutionReason = null;
         ResolutionNote = null;
+        return true;
+    }
+
+    public bool RejectReopen(string answer)
+    {
+        if (Status != TicketStatus.Resolved) return false;
+        if (Reopen != ReopenState.Requested) return false;
+
+        Reopen = ReopenState.Rejected;
+        ReopenAnswer = answer;
+
+        return true;
+    }
+
+    public bool Close(DateTime now)
+    {
+        if (Status != TicketStatus.Resolved) return false;
+        if (Reopen == ReopenState.Requested) return false;
+        if (now - ResolvedAt <= ReopenWindow + ReopenGrace) return false;
+        Status = TicketStatus.Closed;
         return true;
     }
 }
