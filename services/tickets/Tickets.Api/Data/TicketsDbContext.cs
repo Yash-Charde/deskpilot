@@ -54,6 +54,7 @@ public class TicketsDbContext(DbContextOptions<TicketsDbContext> options) : DbCo
             ticketEvent.Property(e => e.Type).HasConversion<string>().HasMaxLength(20);
             ticketEvent.Property(e => e.UserName).HasMaxLength(100);
             ticketEvent.Property(e => e.Comment).HasMaxLength(500);
+            ticketEvent.Property(e => e.AssignedToName).HasMaxLength(100);
             ticketEvent.HasIndex(e => new { e.TicketId, e.CreatedAt });
             ticketEvent.HasOne<Ticket>().WithMany().HasForeignKey(e => e.TicketId).OnDelete(DeleteBehavior.Restrict);
         });

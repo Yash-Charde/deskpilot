@@ -25,6 +25,13 @@ builder.Services.AddDbContext<TicketsDbContext>(options =>
 
 builder.Services.AddHostedService<TicketCloser>();
 
+builder.Services.AddHttpClient<IdentityClient>(client =>
+{
+    client.BaseAddress = new Uri(builder.Configuration["Services:Identity"]
+        ?? throw new InvalidOperationException("Services:Identity is missing."));
+    client.Timeout = TimeSpan.FromSeconds(5);
+});
+
 var jwtKey = builder.Configuration["Jwt:Key"] ?? "";
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
