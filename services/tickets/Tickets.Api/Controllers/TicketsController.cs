@@ -4,6 +4,7 @@ using Tickets.Api.Data;
 using Tickets.Api.Models;
 using Microsoft.AspNetCore.Authorization;
 using Tickets.Api.Auth;
+using Tickets.Api.Services;
 
 namespace Tickets.Api.Controllers;
 
@@ -186,6 +187,46 @@ public class TicketsController(TicketsDbContext db) : ControllerBase
         return Ok(ticket);
     }
 
+    [Authorize(Roles = Roles.Managers)]
+    [HttpPost("{id:guid}/assign")]
+    public async Task<ActionResult<Ticket>> Assign(
+        Guid id, AssignTicketRequest request, [FromServices] IdentityClient identity, CancellationToken cancellationToken)
+    {
+        var ticket = await db.Tickets.FirstOrDefaultAsync(t => t.Id == id, cancellationToken);
+        if (ticket is null) return NotFound();
+
+        if (ticket.Status != TicketStatus.InProgress)
+            return Problem(statusCode: 409, title: "Only an in-progress ticket can be moved to another agent.");
+        
+        if (ticket.ClaimedById == request.AgentId)
+            return Problem(statusCode: 409, title: "This agent already has the ticket.");
+
+        AgentInfo? agent;
+        try
+        {
+            agent = await identity.GetAgentAsync(
+                request.AgentId!.Value, Request.Headers.Authorization.ToString(), cancellationToken);
+        }
+        catch (Exception ex) when (ex is HttpRequestException || ex is TaskCanceledException && !cancellationToken.IsCancellationRequested)
+        {
+            return Problem(statusCode: 503, title: "The agent could not be checked, so nothing was changed. Try again soon.");
+        }
+
+        if (agent is null)
+        {
+            ModelState.AddModelError(nameof(request.AgentId), "Choose an existing agent.");
+            return ValidationProblem(ModelState);
+        }
+
+        ticket.Reassign(agent.Id, agent.FullName, DateTime.UtcNow);
+        AddEvent(ticket, TicketEventType.Reassigned, request.Comment, agent);
+
+        if (!await TrySaveAsync(cancellationToken))
+            return Problem(statusCode: 409, title: "Someone else just changed this ticket. Refresh and try again.");
+
+        return Ok(ticket);
+    }
+
     [Authorize(Roles = Roles.Customer)]
     [HttpPost("{id:guid}/reopen-request")]
     public async Task<ActionResult<Ticket>> RequestReopen(Guid id, ReasonRequest request, CancellationToken cancellationToken)
@@ -253,14 +294,16 @@ public class TicketsController(TicketsDbContext db) : ControllerBase
             .OrderBy(e => e.CreatedAt)
             .ToListAsync(cancellationToken));
 
-    private void AddEvent(Ticket ticket, TicketEventType type, string? comment = null) =>
+    private void AddEvent(Ticket ticket, TicketEventType type, string? comment = null, AgentInfo? assignedTo = null) =>
         db.TicketEvents.Add(new TicketEvent
         {
             TicketId = ticket.Id,
             Type = type,
             UserId = User.GetUserId(),
             UserName = User.GetUserName(),
-            Comment = comment
+            Comment = comment,
+            AssignedToId = assignedTo?.Id,
+            AssignedToName = assignedTo?.FullName
         });
 
     private async Task<bool> TrySaveAsync(CancellationToken cancellationToken)

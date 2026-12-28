@@ -68,6 +68,16 @@ public class Ticket
 
     public bool CanBeHandledBy(Guid userId, bool isManager) => isManager || ClaimedById == userId;
 
+    public bool Reassign(Guid agentId, string agentName, DateTime now)
+    {
+        if (Status != TicketStatus.InProgress || ClaimedById == agentId) return false;
+        ClaimedById = agentId;
+        ClaimedByName = agentName;
+        ClaimedAt = now;
+        return true;
+
+    }
+
     public bool RequestReopen(string reason, DateTime now)
     {
         if (Status != TicketStatus.Resolved || Reopen is not null) return false;

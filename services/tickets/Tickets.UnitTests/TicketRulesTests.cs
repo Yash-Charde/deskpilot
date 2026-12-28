@@ -158,4 +158,34 @@ public class TicketRulesTests
         Assert.True(ticket.Close(Now.AddDays(3)));
         Assert.Equal(TicketStatus.Closed, ticket.Status);
     }
+
+    [Fact]
+    public void Reassign_InProgressTicket_ChangesAgent()
+    {
+        var ticket = ClaimedTicket();
+        var newAgentId = Guid.NewGuid();
+        ticket.Reassign(newAgentId, "New Test Agent", Now);
+
+        Assert.Equal(newAgentId, ticket.ClaimedById);
+        Assert.Equal("New Test Agent", ticket.ClaimedByName);
+        Assert.Equal(TicketStatus.InProgress, ticket.Status);
+    }
+
+    [Fact]
+    public void Reassign_SameAgent_ReturnsFalse()
+    {
+        var ticket = ClaimedTicket();
+        var reassign = ticket.Reassign(AgentId, "Test Agent", Now);
+
+        Assert.False(reassign);
+    }
+
+    [Fact]
+    public void Reassign_OpenTicket_ReturnsFalse()
+    {
+        var ticket = NewTicket();
+        var reassign = ticket.Reassign(AgentId, "Test Agent", Now);
+
+        Assert.False(reassign);
+    }
 }

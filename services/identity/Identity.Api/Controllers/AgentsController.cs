@@ -26,6 +26,19 @@ public class AgentsController(UsersDbContext db, IPasswordHasher<User> passwordH
         return Ok(staff);
     }
 
+    [Authorize(Roles = nameof(UserRole.TeamLead) + "," + nameof(UserRole.Admin))]
+    [HttpGet("{id:guid}")]
+    public async Task<ActionResult<UserResponse>> GetById(Guid id, CancellationToken cancellationToken)
+    {
+        var agent = await db.Users
+            .AsNoTracking()
+            .Where(u => u.Id == id && u.Role == UserRole.Agent)
+            .Select(u => new UserResponse(u.Id, u.Email, u.FullName, u.Role))
+            .FirstOrDefaultAsync(cancellationToken);
+
+        return agent is null ? NotFound() : Ok(agent);
+    }
+
     [Authorize(Roles = nameof(UserRole.Admin))]
     [HttpPost]
     public async Task<ActionResult<UserResponse>> CreateAgent(CreateStaffRequest request, CancellationToken cancellationToken)
