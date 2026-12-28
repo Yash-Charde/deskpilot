@@ -22,7 +22,7 @@ public class TicketCloser(IServiceScopeFactory scopes, ILogger<TicketCloser> log
         } while (await timer.WaitForNextTickAsync(stoppingToken));
     }
 
-    private async Task CloseDueTicketsAsync(CancellationToken cancellationToken)
+    public async Task CloseDueTicketsAsync(CancellationToken cancellationToken)
     {
         using var scope = scopes.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<TicketsDbContext>();

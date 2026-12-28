@@ -2,3 +2,4 @@
 **/bin/
 **/obj/
 Tickets.UnitTests/
+Tickets.IntegrationTests/

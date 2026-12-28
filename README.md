@@ -107,7 +107,13 @@ The API is now at `http://localhost:5100`. The first admin is created from the v
 **Unit tests** check the ticket rules without a database:
 
 ```bash
-dotnet test
+dotnet test services/tickets/Tickets.UnitTests
+```
+
+**Integration tests** run the Tickets API against a temporary PostgreSQL. Docker must be running:
+
+```bash
+dotnet test services/tickets/Tickets.IntegrationTests
 ```
 
 **API tests** log in as every role and follow a ticket from creation to reopening, through the gateway. They need Node.js:
@@ -148,7 +154,7 @@ Every request except sign-up and login needs a bearer token.
 - [x] Login, roles and access rules
 - [x] API gateway with rate limiting
 - [x] Claiming, history, reopening and automatic closing
-- [ ] Integration tests against a real database
+- [x] Integration tests against a real database
 - [ ] First deployment to Azure
 - [ ] React and TypeScript frontend
 - [ ] Caching with Redis, events with RabbitMQ, and load balancing
