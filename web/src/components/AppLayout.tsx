@@ -1,5 +1,5 @@
 import { NavLink, Outlet } from "react-router";
-import { useAuth } from "../auth/authContext";
+import { useAuth, roleLabels } from "../auth/authContext";
 
 export function AppLayout() {
   const { session, logout } = useAuth();
@@ -22,7 +22,9 @@ export function AppLayout() {
 
         <div className="px-3 text-sm md:mt-auto">
           <p className="font-medium">{session?.user.fullName}</p>
-          <p className="text-slate-600">{session?.user.role}</p>
+          <p className="text-slate-600">
+            {session && roleLabels[session.user.role]}
+          </p>
           <button
             onClick={logout}
             className="mt-2 text-brand-700 hover:underline"
