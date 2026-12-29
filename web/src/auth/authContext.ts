@@ -2,6 +2,13 @@ import { createContext, useContext } from "react";
 
 export type Role = "Customer" | "Agent" | "TeamLead" | "Admin";
 
+export const roleLabels: Record<Role, string> = {
+  Customer: "Customer",
+  Agent: "Agent",
+  TeamLead: "Team Lead",
+  Admin: "Admin",
+};
+
 export interface User {
   id: string;
   email: string;
