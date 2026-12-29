@@ -11,7 +11,9 @@ public class Ticket
     public static readonly TimeSpan ReopenGrace = TimeSpan.FromMinutes(15);
     public const int ArchiveAfterMonths = 6;
     public Guid Id { get; init; } = Guid.NewGuid();
+    public int Number { get; private set; }
     public required Guid CustomerId { get; init; }
+    public required string CustomerName { get; init; }
     public required Guid CreatedById { get; init; }
     public required string Title { get; set; }
     public required string Description { get; set; }

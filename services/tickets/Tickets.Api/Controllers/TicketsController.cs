@@ -71,10 +71,11 @@ public class TicketsController(TicketsDbContext db) : ControllerBase
     }
 
     [HttpPost]
-    public async Task<ActionResult<Ticket>> Create(CreateTicketRequest request, CancellationToken cancellationToken)
+    public async Task<ActionResult<Ticket>> Create(CreateTicketRequest request, [FromServices] IdentityClient identity, CancellationToken cancellationToken)
     {
         var userId = User.GetUserId();
         Guid customerId;
+        string customerName;
 
         if (User.IsStaff())
         {
@@ -83,11 +84,32 @@ public class TicketsController(TicketsDbContext db) : ControllerBase
                 ModelState.AddModelError(nameof(request.CustomerId), "Choose the customer this ticket is for.");
                 return ValidationProblem(ModelState);
             }
-            customerId = request.CustomerId.Value;
+
+            CustomerInfo? customer;
+            try
+            {
+                customer = await identity.GetCustomerAsync(
+                    request.CustomerId.Value, Request.Headers.Authorization.ToString(), cancellationToken
+                );
+            }
+            catch (IdentityUnavailableException)
+            {
+                return Problem(statusCode: 503, title: "The customer could not be checked, so no ticket was created. Try again soon.");
+            }
+
+            if (customer is null)
+            {
+                ModelState.AddModelError(nameof(request.CustomerId), "Choose an existing customer.");
+                return ValidationProblem(ModelState);
+            }
+
+            customerId = customer.Id;
+            customerName = customer.FullName;
         }
         else
         {
             customerId = userId;
+            customerName = User.GetUserName();
         }
 
         if (request.ReferenceToId is Guid previousId)
@@ -113,6 +135,7 @@ public class TicketsController(TicketsDbContext db) : ControllerBase
             Category = request.Category!.Value,
             ReferenceToId = request.ReferenceToId,
             CustomerId = customerId,
+            CustomerName = customerName,
             CreatedById = userId,
         };
 
@@ -207,7 +230,7 @@ public class TicketsController(TicketsDbContext db) : ControllerBase
             agent = await identity.GetAgentAsync(
                 request.AgentId!.Value, Request.Headers.Authorization.ToString(), cancellationToken);
         }
-        catch (Exception ex) when (ex is HttpRequestException || ex is TaskCanceledException && !cancellationToken.IsCancellationRequested)
+        catch (IdentityUnavailableException)
         {
             return Problem(statusCode: 503, title: "The agent could not be checked, so nothing was changed. Try again soon.");
         }

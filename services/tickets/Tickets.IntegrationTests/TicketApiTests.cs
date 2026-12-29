@@ -16,6 +16,7 @@ public class TicketApiTests(TicketsApiFactory factory) : IClassFixture<TicketsAp
         Description = "Test",
         Category = TicketCategory.Technical,
         CustomerId = customerId ?? Guid.NewGuid(),
+        CustomerName = "Test Customer",
         CreatedById = Guid.NewGuid()
     };
 
@@ -132,5 +133,26 @@ public class TicketApiTests(TicketsApiFactory factory) : IClassFixture<TicketsAp
 
         Assert.Equal(HttpStatusCode.OK, ownerResponse.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, strangerResponse.StatusCode);
+    }
+
+    [Fact]
+    public async Task Create_AsCustomer_SavesNameAndNumber()
+    {   
+        var customer = factory.ClientFor(Roles.Customer, Guid.NewGuid());
+
+        var response = await customer.PostAsJsonAsync("/api/tickets", new
+        {
+            title = "Test",
+            description = "Test",
+            category = "Technical"
+        });
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+
+        var body = await response.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>();
+        var ticket = await factory.LoadAsync(body.GetProperty("id").GetGuid());
+        
+        Assert.Equal("Test Customer", ticket.CustomerName);
+        Assert.True(ticket.Number > 0);
     }
 }
