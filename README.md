@@ -2,7 +2,7 @@
 
 An AI customer support desk. Customers raise tickets, agents claim and resolve them, and team leads keep the work moving. AI will draft replies from help documents, and a person will always approve them before they are sent.
 
-> **Status: in development.** The backend works and is tested. The React app, AI service and live site come next. All data in this project is made up.
+> **Status: in development.** The backend works and is tested, and the React app has login and sign-up. The ticket pages, AI service and live site come next. All data in this project is made up.
 
 ## What works today
 
@@ -25,7 +25,7 @@ An AI customer support desk. Customers raise tickets, agents claim and resolve t
 
 ```mermaid
 flowchart LR
-    Client["Client<br/>Postman now, React next"] --> Gateway["API gateway<br/>YARP, rate limits"]
+    Client["Client<br/>React app"] --> Gateway["API gateway<br/>YARP, rate limits"]
     Gateway --> Identity["Identity service<br/>users, login, roles"]
     Gateway --> Tickets["Tickets service<br/>tickets, history"]
     Tickets -->|"Is this a real agent?"| Identity
@@ -63,6 +63,7 @@ stateDiagram-v2
 
 | Area | Tools |
 |---|---|
+| Frontend | React, TypeScript, Vite, Tailwind CSS, React Router |
 | Backend | C#, .NET 10, ASP.NET Core, EF Core |
 | Gateway | YARP |
 | Database | PostgreSQL 18 |
@@ -101,6 +102,18 @@ docker compose up -d --build --wait
 ```
 
 The API is now at `http://localhost:5100`. The first admin is created from the values in your `.env`.
+
+**4. Start the web app**
+
+You need Node.js for this step.
+
+```bash
+cd web
+npm install
+npm run dev
+```
+
+Open `http://localhost:5173`.
 
 ## Tests
 
