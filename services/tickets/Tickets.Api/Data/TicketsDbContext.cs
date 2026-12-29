@@ -47,6 +47,10 @@ public class TicketsDbContext(DbContextOptions<TicketsDbContext> options) : DbCo
             ticket.HasOne<Ticket>().WithMany().HasForeignKey(t => t.ReferenceToId).OnDelete(DeleteBehavior.Restrict);
 
             ticket.HasIndex(t => t.ReferenceToId).IsUnique();
+
+            ticket.Property(t => t.Number).ValueGeneratedOnAdd().UseIdentityAlwaysColumn();
+            ticket.HasIndex(t => t.Number).IsUnique();
+            ticket.Property(t => t.CustomerName).HasMaxLength(100);
         });
 
         modelBuilder.Entity<TicketEvent>(ticketEvent =>

@@ -13,6 +13,7 @@ public class TicketRulesTests
         Description = "Test",
         Category = TicketCategory.Technical,
         CustomerId = Guid.NewGuid(),
+        CustomerName = "Test Customer",
         CreatedById = Guid.NewGuid(),
     };
 

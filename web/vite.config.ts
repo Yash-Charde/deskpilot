@@ -7,7 +7,7 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
     proxy: {
-      // Requests to /api go to the gateway, so the browswer sees one address (no CORS)
+      // Requests to /api go to the gateway, so the browser sees one address (no CORS)
       "/api": "http://localhost:5100",
     },
   },
