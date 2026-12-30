@@ -9,8 +9,8 @@ export function AuthCard({
 }) {
   return (
     <main className="flex min-h-screen items-center justify-center p-4">
-      <div className="w-full max-w-sm rounded-xl border border-slate-200 bg-white p-8">
-        <p className="font-semibold text-brand-900">DeskPilot</p>
+      <div className="w-full max-w-sm rounded-xl border border-line bg-surface p-8">
+        <p className="font-semibold text-accent-ink">DeskPilot</p>
         <h1 className="mt-1 mb-6 text-2xl font-semibold">{title}</h1>
         {children}
       </div>

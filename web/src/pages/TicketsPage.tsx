@@ -35,13 +35,13 @@ export function TicketsPage() {
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Tickets</h1>
         {isStaff && (
-          <div className="flex gap-1 rounded-lg bg-slate-200 p-1 text-sm">
+          <div className="flex gap-1 rounded-lg bg-strong p-1 text-sm">
             {(["list", "board"] as const).map((option) => (
               <button
                 key={option}
                 aria-pressed={view === option}
                 onClick={() => changeView(option)}
-                className={`rounded-md px-3 py-1 capitalize ${view === option ? "bg-white font-medium" : "text-slate-600"}`}
+                className={`rounded-md px-3 py-1 capitalize ${view === option ? "bg-surface font-medium" : "text-muted"}`}
               >
                 {option}
               </button>
@@ -59,7 +59,7 @@ export function TicketsPage() {
                   key={value}
                   aria-pressed={status === value}
                   onClick={() => changeFilter("status", value)}
-                  className={`rounded-full px-3 py-1.5 text-sm ${status === value ? "bg-brand-600 text-white" : "bg-slate-200 text-slate-700 hover:bg-slate-300"}`}
+                  className={`rounded-full px-3 py-1.5 text-sm ${status === value ? "bg-brand-600 text-white" : "bg-strong text-muted hover:bg-strong-hover"}`}
                 >
                   {label}
                 </button>
@@ -71,7 +71,7 @@ export function TicketsPage() {
           aria-label="Category"
           value={category}
           onChange={(e) => changeFilter("category", e.target.value)}
-          className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm"
+          className="rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-sm"
         >
           <option value="">All categories</option>
           {Object.entries(categoryLabels).map(([value, label]) => (

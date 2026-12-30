@@ -5,26 +5,31 @@ import { RequireAuth } from "./auth/RequireAuth";
 import { AppLayout } from "./components/AppLayout";
 import { RegisterPage } from "./pages/RegisterPage";
 import { TicketsPage } from "./pages/TicketsPage";
+import { SettingsPage } from "./pages/SettingsPage";
+import { SettingsProvider } from "./settings/SettingsProvider";
 
 export default function App() {
   return (
-    <AuthProvider>
-      <BrowserRouter>
-        <Routes>
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
+    <SettingsProvider>
+      <AuthProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
 
-          {/* Everything inside here needs a login, and shows the side menu */}
-          <Route element={<RequireAuth />}>
-            <Route element={<AppLayout />}>
-              <Route path="/tickets" element={<TicketsPage />} />
+            {/* Everything inside here needs a login, and shows the side menu */}
+            <Route element={<RequireAuth />}>
+              <Route element={<AppLayout />}>
+                <Route path="/tickets" element={<TicketsPage />} />
+                <Route path="/settings" element={<SettingsPage />} />
+              </Route>
             </Route>
-          </Route>
 
-          {/* Any other address goes to the tickets */}
-          <Route path="*" element={<Navigate to="/tickets" replace />} />
-        </Routes>
-      </BrowserRouter>
-    </AuthProvider>
+            {/* Any other address goes to the tickets */}
+            <Route path="*" element={<Navigate to="/tickets" replace />} />
+          </Routes>
+        </BrowserRouter>
+      </AuthProvider>
+    </SettingsProvider>
   );
 }
