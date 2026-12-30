@@ -2,7 +2,7 @@
 
 An AI customer support desk. Customers raise tickets, agents claim and resolve them, and team leads keep the work moving. AI will draft replies from help documents, and a person will always approve them before they are sent.
 
-> **Status: in development.** The backend works and is tested, and the React app has login, sign-up and a ticket list. The ticket page, AI service and live site come next. All data in this project is made up.
+> **Status: in development.** The backend works and is tested, and the React app has login, sign-up, a ticket list and a staff board. The ticket page, AI service and live site come next. All data in this project is made up.
 
 ## What works today
 
@@ -13,6 +13,7 @@ An AI customer support desk. Customers raise tickets, agents claim and resolve t
 - **Automatic closing:** resolved tickets close by themselves after the reopening window
 - **Reassigning:** team leads can move a ticket to another agent
 - **History:** every action on a ticket is recorded with who did it and when
+- **Web app:** a ticket list with filters, and a board view for staff with one column per status
 
 | Role | Can do |
 |---|---|

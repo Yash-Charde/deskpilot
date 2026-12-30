@@ -1,8 +1,9 @@
 import { useSearchParams } from "react-router";
-import { useTickets } from "../tickets/useTickets";
+import { useAuth } from "../auth/authContext";
+import { TicketBoard } from "../tickets/TicketBoard";
+import { TicketList } from "../tickets/TicketList";
 import { categoryLabels, statusLabels } from "../tickets/types";
-import { TicketTable } from "../tickets/TicketTable";
-import { Pagination } from "../components/Pagination";
+import { useTicketView } from "../tickets/useTicketView";
 
 export function TicketsPage() {
   const [params, setParams] = useSearchParams();
@@ -10,11 +11,10 @@ export function TicketsPage() {
   const category = params.get("category") ?? "";
   const page = Number(params.get("page")) || 1;
 
-  const { result, error, loading, reload } = useTickets({
-    status,
-    category,
-    page,
-  });
+  const { session } = useAuth();
+  const { view, changeView } = useTicketView();
+  const isStaff = session?.user.role !== "Customer";
+  const showBoard = isStaff && view === "board";
 
   function changeFilter(name: string, value: string) {
     const next = new URLSearchParams(params);
@@ -32,23 +32,41 @@ export function TicketsPage() {
 
   return (
     <>
-      <h1 className="text-2xl font-semibold">Tickets</h1>
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-semibold">Tickets</h1>
+        {isStaff && (
+          <div className="flex gap-1 rounded-lg bg-slate-200 p-1 text-sm">
+            {(["list", "board"] as const).map((option) => (
+              <button
+                key={option}
+                aria-pressed={view === option}
+                onClick={() => changeView(option)}
+                className={`rounded-md px-3 py-1 capitalize ${view === option ? "bg-white font-medium" : "text-slate-600"}`}
+              >
+                {option}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <div className="flex flex-wrap gap-2">
-          {[["", "All"], ...Object.entries(statusLabels)].map(
-            ([value, label]) => (
-              <button
-                key={value}
-                aria-pressed={status === value}
-                onClick={() => changeFilter("status", value)}
-                className={`rounded-full px-3 py-1.5 text-sm ${status === value ? "bg-brand-600 text-white" : "bg-slate-200 text-slate-700 hover:bg-slate-300"}`}
-              >
-                {label}
-              </button>
-            ),
-          )}
-        </div>
+        {!showBoard && (
+          <div className="flex flex-wrap gap-2">
+            {[["", "All"], ...Object.entries(statusLabels)].map(
+              ([value, label]) => (
+                <button
+                  key={value}
+                  aria-pressed={status === value}
+                  onClick={() => changeFilter("status", value)}
+                  className={`rounded-full px-3 py-1.5 text-sm ${status === value ? "bg-brand-600 text-white" : "bg-slate-200 text-slate-700 hover:bg-slate-300"}`}
+                >
+                  {label}
+                </button>
+              ),
+            )}
+          </div>
+        )}
         <select
           aria-label="Category"
           value={category}
@@ -64,49 +82,15 @@ export function TicketsPage() {
         </select>
       </div>
 
-      {error && (
-        <div
-          role="alert"
-          className="mt-6 rounded-lg bg-red-50 p-4 text-red-800"
-        >
-          {error}{" "}
-          <button
-            onClick={reload}
-            disabled={loading}
-            className="font-medium underline disabled:opacity-60"
-          >
-            {loading ? "Trying..." : "Try again"}
-          </button>
-        </div>
-      )}
-
-      {loading && !result && (
-        <p className="mt-6 text-slate-600">Loading Tickets...</p>
-      )}
-
-      {result && !error && (
-        <section
-          aria-busy={loading}
-          className={`mt-6 ${loading ? "opacity-60" : ""}`}
-        >
-          <p className="mb-2 text-sm text-slate-600">
-            {result.totalCount} {result.totalCount === 1 ? "ticket" : "tickets"}
-          </p>
-          <div className="rounded-xl border border-slate-200 bg-white">
-            {result.items.length === 0 ? (
-              <p className="p-8 text-center text-slate-600">
-                No tickets here yet.
-              </p>
-            ) : (
-              <TicketTable tickets={result.items} />
-            )}
-          </div>
-          <Pagination
-            page={result.page}
-            totalPages={result.totalPages}
-            onChange={changePage}
-          />
-        </section>
+      {showBoard ? (
+        <TicketBoard key={category} category={category} />
+      ) : (
+        <TicketList
+          status={status}
+          category={category}
+          page={page}
+          onPageChange={changePage}
+        />
       )}
     </>
   );
