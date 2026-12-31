@@ -1,4 +1,5 @@
 import { ReopenBadge } from "./StatusBadge";
+import { TicketLink } from "./TicketLink";
 import { timeAgo } from "./timeAgo";
 import { categoryLabels, type Ticket } from "./types";
 
@@ -9,7 +10,9 @@ export function TicketCard({ ticket }: { ticket: Ticket }) {
         <span>DP-{ticket.number}</span>
         <span>{timeAgo(ticket.createdAt)}</span>
       </div>
-      <p className="mt-1 font-medium break-words">{ticket.title}</p>
+      <p className="mt-1 break-words">
+        <TicketLink ticket={ticket} />
+      </p>
       <p className="text-sm text-muted">{categoryLabels[ticket.category]}</p>
       <p className="mt-2 text-sm">{ticket.customerName}</p>
       <p className="mb-2 text-sm text-muted">

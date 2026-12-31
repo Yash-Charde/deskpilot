@@ -1,4 +1,5 @@
-import { Link } from "react-router";
+import { startTransition } from "react";
+import { Link, useNavigate } from "react-router";
 import { roleLabels, useAuth } from "../auth/authContext";
 import { LogoutIcon, SettingsIcon } from "./icons";
 import { initials } from "./initials";
@@ -6,8 +7,15 @@ import { MenuLabel } from "./MenuLabel";
 
 export function ProfileMenu({ small }: { small: boolean }) {
   const { session, logout } = useAuth();
+  const navigate = useNavigate();
+
   if (!session) return null;
   const { fullName, email, role } = session.user;
+
+  function handleLogout() {
+    navigate("/tickets");
+    startTransition(logout);
+  }
 
   return (
     <>
@@ -52,7 +60,7 @@ export function ProfileMenu({ small }: { small: boolean }) {
           Settings
         </Link>
         <button
-          onClick={logout}
+          onClick={handleLogout}
           className="flex w-full items-center gap-3 rounded-lg px-3 py-2 hover:bg-subtle"
         >
           <LogoutIcon />

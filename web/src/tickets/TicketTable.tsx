@@ -1,5 +1,6 @@
 import { useAuth } from "../auth/authContext";
 import { StatusBadge } from "./StatusBadge";
+import { TicketLink } from "./TicketLink";
 import { timeAgo } from "./timeAgo";
 import { categoryLabels, type Ticket } from "./types";
 
@@ -30,7 +31,7 @@ export function TicketTable({ tickets }: { tickets: Ticket[] }) {
               DP-{ticket.number}
             </td>
             <td className="px-4 py-3">
-              <p className="font-medium">{ticket.title}</p>
+              <TicketLink ticket={ticket} />
               <p className="text-sm text-muted">
                 {categoryLabels[ticket.category]}
               </p>

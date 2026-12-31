@@ -7,6 +7,7 @@ import { RegisterPage } from "./pages/RegisterPage";
 import { TicketsPage } from "./pages/TicketsPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { SettingsProvider } from "./settings/SettingsProvider";
+import { TicketPage } from "./pages/TicketPage";
 
 export default function App() {
   return (
@@ -21,6 +22,7 @@ export default function App() {
             <Route element={<RequireAuth />}>
               <Route element={<AppLayout />}>
                 <Route path="/tickets" element={<TicketsPage />} />
+                <Route path="/tickets/:id" element={<TicketPage />} />
                 <Route path="/settings" element={<SettingsPage />} />
               </Route>
             </Route>
