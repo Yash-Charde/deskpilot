@@ -29,7 +29,7 @@ export function TicketList({
       )}
 
       {loading && !result && !error && (
-        <p className="mt-6 text-slate-600">Loading Tickets...</p>
+        <p className="mt-6 text-muted">Loading Tickets...</p>
       )}
 
       {result && !error && (
@@ -37,14 +37,12 @@ export function TicketList({
           aria-busy={loading}
           className={`mt-6 ${loading ? "opacity-60" : ""}`}
         >
-          <p className="mb-2 text-sm text-slate-600">
+          <p className="mb-2 text-sm text-muted">
             {result.totalCount} {result.totalCount === 1 ? "ticket" : "tickets"}
           </p>
-          <div className="rounded-xl border border-slate-200 bg-white">
+          <div className="rounded-xl border border-line bg-surface">
             {result.items.length === 0 ? (
-              <p className="p-8 text-center text-slate-600">
-                No tickets here yet.
-              </p>
+              <p className="p-8 text-center text-muted">No tickets here yet.</p>
             ) : (
               <TicketTable tickets={result.items} />
             )}

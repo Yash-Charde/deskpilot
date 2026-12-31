@@ -16,11 +16,11 @@ export function TextField({ label, hint, ...props }: TextFieldProps) {
       <input
         id={id}
         aria-describedby={hint ? `${id}-hint` : undefined}
-        className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 focus:outline-2 focus:outline-brand-600"
+        className="w-full rounded-lg border border-line-strong bg-surface px-3 py-2 focus:outline-2 focus:outline-brand-600"
         {...props}
       />
       {hint && (
-        <p id={`${id}-hint`} className="mt-1 text-sm text-slate-600">
+        <p id={`${id}-hint`} className="mt-1 text-sm text-muted">
           {hint}
         </p>
       )}

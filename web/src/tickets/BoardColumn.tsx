@@ -12,11 +12,11 @@ export function BoardColumn({ column }: { column: ColumnTickets }) {
     <section
       aria-label={label}
       aria-busy={loading}
-      className="w-72 shrink-0 rounded-xl bg-slate-100 p-3 xl:w-auto"
+      className="w-72 shrink-0 rounded-xl bg-subtle p-3 xl:w-auto"
     >
       <h2 className="mb-3 flex justify-between px-1 text-sm font-medium">
         {label}
-        <span className="text-slate-600">
+        <span className="text-muted">
           {error && isEmpty ? "-" : totalCount}
         </span>
       </h2>
@@ -28,19 +28,19 @@ export function BoardColumn({ column }: { column: ColumnTickets }) {
       </ul>
 
       {isEmpty && !loading && (
-        <p className="p-4 text-center text-sm text-slate-600">
+        <p className="p-4 text-center text-sm text-muted">
           {error ? "Not loaded" : "No tickets"}
         </p>
       )}
 
       {loading && (
-        <p className="p-3 text-center text-sm text-slate-600">Loading...</p>
+        <p className="p-3 text-center text-sm text-muted">Loading...</p>
       )}
 
       {hasMore && !loading && !error && (
         <button
           onClick={loadMore}
-          className="mt-2 w-full rounded-lg py-2 text-sm text-brand-700 hover:bg-slate-200"
+          className="mt-2 w-full rounded-lg py-2 text-sm text-link hover:bg-strong"
         >
           Load more
         </button>

@@ -1,14 +1,46 @@
 @import "tailwindcss";
 
 @theme {
-  --color-brand-50: #eeecfd;
   --color-brand-600: #4f46e5;
   --color-brand-700: #4038c7;
-  --color-brand-900: #312a9c;
+
+  --color-page: light-dark(#f8fafc, #0f172a);
+  --color-surface: light-dark(#ffffff, #1e293b);
+  --color-subtle: light-dark(#f1f5f9, #162032);
+  --color-strong: light-dark(#e2e8f0, #334155);
+  --color-strong-hover: light-dark(#cbd5e1, #475569);
+  --color-line: light-dark(#e2e8f0, #334155);
+  --color-line-strong: light-dark(#cbd5e1, #475569);
+
+  --color-ink: light-dark(#0f172a, #f1f5f9);
+  --color-muted: light-dark(#475569, #a9b6c9);
+  --color-link: light-dark(#4038c7, #a5a0fa);
+  --color-danger: light-dark(#b91c1c, #fca5a5);
+  --color-accent-soft: light-dark(#eeecfd, #2e2a66);
+  --color-accent-ink: light-dark(#312a9c, #cfcbff);
+
+  --color-amber-soft: light-dark(#fef3c7, #4a3208);
+  --color-amber-ink: light-dark(#78350f, #fde68a);
+  --color-green-soft: light-dark(#dcfce7, #14401f);
+  --color-green-ink: light-dark(#14532d, #bbf7d0);
+  --color-red-soft: light-dark(#fee2e2, #4c1717);
+  --color-red-ink: light-dark(#7f1d1d, #fecaca);
+  --color-orange-soft: light-dark(#ffedd5, #4a2410);
+  --color-orange-ink: light-dark(#7c2d12, #fed7aa);
+}
+
+:root {
+  color-scheme: light dark;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 body {
-  @apply bg-slate-50 text-slate-900;
+  @apply bg-page text-ink;
 }
 
 html:has(dialog[open]) {

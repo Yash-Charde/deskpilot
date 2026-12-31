@@ -54,7 +54,7 @@ export function LoginPage() {
         />
 
         {error && (
-          <p role="alert" className="text-sm text-red-700">
+          <p role="alert" className="text-sm text-danger">
             {error}
           </p>
         )}
@@ -64,9 +64,9 @@ export function LoginPage() {
         </Button>
       </form>
 
-      <p className="mt-6 text-sm text-slate-600">
+      <p className="mt-6 text-sm text-muted">
         New here?{" "}
-        <Link to="/register" className="text-brand-700 hover:underline">
+        <Link to="/register" className="text-link hover:underline">
           Create an account
         </Link>
       </p>

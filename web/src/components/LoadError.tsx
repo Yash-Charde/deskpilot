@@ -20,11 +20,11 @@ export function LoadError({ message, retrying, onRetry }: LoadErrorProps) {
   return (
     <>
       <div className="py-16 text-center">
-        <p className="text-slate-600">Can't load tickets right now.</p>
+        <p className="text-muted">Can't load tickets right now.</p>
         <button
           onClick={onRetry}
           disabled={retrying}
-          className="mt-2 font-medium text-brand-700 underline disabled:opacity-60"
+          className="mt-2 font-medium text-link underline disabled:opacity-60"
         >
           {retrying ? "Trying..." : "Try again"}
         </button>
@@ -33,12 +33,12 @@ export function LoadError({ message, retrying, onRetry }: LoadErrorProps) {
       <dialog
         ref={dialogRef}
         aria-labelledby="load-error-title"
-        className="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl bg-white p-6 text-slate-900 shadow-lg backdrop:bg-slate-900/50 backdrop:backdrop-blur-sm"
+        className="m-auto w-[calc(100%-2rem)] max-w-md rounded-xl bg-surface p-6 text-ink shadow-lg backdrop:bg-slate-900/50 backdrop:backdrop-blur-sm"
       >
         <h2 id="load-error-title" className="pr-8 text-lg font-semibold">
           Couldn't load tickets
         </h2>
-        <p className="mt-2 text-slate-600">{message}</p>
+        <p className="mt-2 text-muted">{message}</p>
 
         <div className="mt-6 flex gap-3">
           <button
@@ -50,7 +50,7 @@ export function LoadError({ message, retrying, onRetry }: LoadErrorProps) {
           </button>
           <button
             onClick={close}
-            className="rounded-lg border border-slate-300 px-4 py-2 hover:bg-slate-100"
+            className="rounded-lg border border-line-strong px-4 py-2 hover:bg-subtle"
           >
             Close
           </button>
@@ -59,7 +59,7 @@ export function LoadError({ message, retrying, onRetry }: LoadErrorProps) {
         <button
           onClick={close}
           aria-label="Close"
-          className="absolute top-4 right-4 rounded-lg p-2 text-slate-600 hover:bg-slate-100"
+          className="absolute top-4 right-4 rounded-lg p-2 text-muted hover:bg-subtle"
         >
           <svg
             viewBox="0 0 16 16"

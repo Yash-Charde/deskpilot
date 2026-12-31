@@ -13,7 +13,7 @@ An AI customer support desk. Customers raise tickets, agents claim and resolve t
 - **Automatic closing:** resolved tickets close by themselves after the reopening window
 - **Reassigning:** team leads can move a ticket to another agent
 - **History:** every action on a ticket is recorded with who did it and when
-- **Web app:** a ticket list with filters, and a board view for staff with one column per status
+- **Web app:** a ticket list with filters, a board view for staff, light and dark themes, and a menu that can be made smaller
 
 | Role | Can do |
 |---|---|

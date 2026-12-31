@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "../auth/authContext";
 import type { PagedResult, Ticket } from "./types";
 import { api, ApiError } from "../api/client";
+import { useSettings } from "../settings/settingsContext";
 
 interface TicketFilters {
   status: string;
@@ -12,6 +13,7 @@ interface TicketFilters {
 export function useTickets({ status, category, page }: TicketFilters) {
   const { session, logout } = useAuth();
   const token = session?.token;
+  const { pageSize } = useSettings();
 
   const [result, setResult] = useState<PagedResult<Ticket> | null>(null);
   const [error, setError] = useState("");
@@ -24,7 +26,7 @@ export function useTickets({ status, category, page }: TicketFilters) {
     async function load() {
       setLoading(true);
 
-      const query = new URLSearchParams({ page: String(page) });
+      const query = new URLSearchParams({ page: String(page), pageSize });
       if (status) query.set("status", status);
       if (category) query.set("category", category);
 
@@ -50,7 +52,7 @@ export function useTickets({ status, category, page }: TicketFilters) {
 
     load();
     return () => controller.abort();
-  }, [status, category, page, token, logout, tryCount]);
+  }, [status, category, page, pageSize, token, logout, tryCount]);
 
   const reload = useCallback(() => setTryCount((count) => count + 1), []);
 

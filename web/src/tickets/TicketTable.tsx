@@ -9,7 +9,7 @@ export function TicketTable({ tickets }: { tickets: Ticket[] }) {
 
   return (
     <table className="w-full text-left">
-      <thead className="border-b border-slate-200 text-sm text-slate-600">
+      <thead className="border-b border-line text-sm text-muted">
         <tr>
           <th className="px-4 py-3 font-medium">Number</th>
           <th className="px-4 py-3 font-medium">Title</th>
@@ -25,16 +25,13 @@ export function TicketTable({ tickets }: { tickets: Ticket[] }) {
       </thead>
       <tbody>
         {tickets.map((ticket) => (
-          <tr
-            key={ticket.id}
-            className="border-b border-slate-100 last:border-0"
-          >
-            <td className="px-4 py-3 text-sm whitespace-nowrap text-slate-600">
+          <tr key={ticket.id} className="border-b border-line last:border-0">
+            <td className="px-4 py-3 text-sm whitespace-nowrap text-muted">
               DP-{ticket.number}
             </td>
             <td className="px-4 py-3">
               <p className="font-medium">{ticket.title}</p>
-              <p className="text-sm text-slate-600">
+              <p className="text-sm text-muted">
                 {categoryLabels[ticket.category]}
               </p>
             </td>
@@ -49,7 +46,7 @@ export function TicketTable({ tickets }: { tickets: Ticket[] }) {
             <td className="hidden px-4 py-3 text-sm md:table-cell">
               {ticket.claimedByName ?? "Unassigned"}
             </td>
-            <td className="hidden px-4 py-3 text-sm text-slate-600 md:table-cell">
+            <td className="hidden px-4 py-3 text-sm text-muted md:table-cell">
               {timeAgo(ticket.createdAt)}
             </td>
           </tr>

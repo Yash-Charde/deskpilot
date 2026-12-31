@@ -23,10 +23,10 @@ export function TicketBoard({ category }: { category: string }) {
 
       {failed.length < columns.length && (
         <div className="mt-6 flex items-start gap-4 overflow-x-auto pb-4 xl:grid xl:grid-cols-4">
-        {columns.map((column) => (
-          <BoardColumn key={column.status} column={column} />
-        ))}
-      </div>
+          {columns.map((column) => (
+            <BoardColumn key={column.status} column={column} />
+          ))}
+        </div>
       )}
     </>
   );

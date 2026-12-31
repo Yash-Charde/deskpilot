@@ -1,10 +1,10 @@
 import { statusLabels, type Ticket, type TicketStatus } from "./types";
 
 const statusColors: Record<TicketStatus, string> = {
-  Open: "bg-amber-100 text-amber-900",
-  InProgress: "bg-brand-50 text-brand-900",
-  Resolved: "bg-green-100 text-green-900",
-  Closed: "bg-slate-200 text-slate-700",
+  Open: "bg-amber-soft text-amber-ink",
+  InProgress: "bg-accent-soft text-accent-ink",
+  Resolved: "bg-green-soft text-green-ink",
+  Closed: "bg-strong text-muted",
 };
 
 const base = "rounded-full px-2.5 py-1 text-xs font-medium whitespace-nowrap";
@@ -22,11 +22,13 @@ export function StatusBadge({ ticket }: { ticket: Ticket }) {
 
 export function ReopenBadge({ ticket }: { ticket: Ticket }) {
   if (ticket.reopen === "Approved" && ticket.status === "InProgress")
-    return <span className={`${base} bg-red-100 text-red-900`}>Sent Back</span>;
+    return (
+      <span className={`${base} bg-red-soft text-red-ink`}>Sent Back</span>
+    );
 
   if (ticket.reopen === "Requested")
     return (
-      <span className={`${base} bg-orange-100 text-orange-900`}>
+      <span className={`${base} bg-orange-soft text-orange-ink`}>
         Reopen Requested
       </span>
     );
