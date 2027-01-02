@@ -1,5 +1,4 @@
 import { useSearchParams } from "react-router";
-import { useAuth } from "../auth/authContext";
 import { TicketBoard } from "../tickets/TicketBoard";
 import { TicketList } from "../tickets/TicketList";
 import { categoryLabels, statusLabels } from "../tickets/types";
@@ -11,10 +10,8 @@ export function TicketsPage() {
   const category = params.get("category") ?? "";
   const page = Number(params.get("page")) || 1;
 
-  const { session } = useAuth();
   const { view, changeView } = useTicketView();
-  const isStaff = session?.user.role !== "Customer";
-  const showBoard = isStaff && view === "board";
+  const showBoard = view === "board";
 
   function changeFilter(name: string, value: string) {
     const next = new URLSearchParams(params);
@@ -34,20 +31,18 @@ export function TicketsPage() {
     <>
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Tickets</h1>
-        {isStaff && (
-          <div className="flex gap-1 rounded-lg bg-strong p-1 text-sm">
-            {(["list", "board"] as const).map((option) => (
-              <button
-                key={option}
-                aria-pressed={view === option}
-                onClick={() => changeView(option)}
-                className={`rounded-md px-3 py-1 capitalize ${view === option ? "bg-surface font-medium" : "text-muted"}`}
-              >
-                {option}
-              </button>
-            ))}
-          </div>
-        )}
+        <div className="flex gap-1 rounded-lg bg-strong p-1 text-sm">
+          {(["list", "board"] as const).map((option) => (
+            <button
+              key={option}
+              aria-pressed={view === option}
+              onClick={() => changeView(option)}
+              className={`rounded-md px-3 py-1 capitalize ${view === option ? "bg-surface font-medium" : "text-muted"}`}
+            >
+              {option}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-3">

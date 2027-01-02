@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-function Icon({ children }: { children: ReactNode }) {
+export function Icon({ children }: { children: ReactNode }) {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -50,6 +50,14 @@ export function SettingsIcon() {
       <path d="M4 7h9M19 7h1M4 17h1M11 17h9" />
       <circle cx="16" cy="7" r="3" />
       <circle cx="8" cy="17" r="3" />
+    </Icon>
+  );
+}
+
+export function BackIcon() {
+  return (
+    <Icon>
+      <path d="M19 12H5M11 6l-6 6 6 6" />
     </Icon>
   );
 }
