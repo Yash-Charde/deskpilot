@@ -7,6 +7,7 @@ import { TicketDetails } from "../tickets/TicketDetails";
 import type { Ticket, TicketEvent } from "../tickets/types";
 import { TicketHistory } from "../tickets/TicketHistory";
 import { TicketActions } from "../tickets/TicketActions";
+import { BackIcon } from "../components/icons";
 
 export function TicketPage() {
   const { id } = useParams();
@@ -16,8 +17,9 @@ export function TicketPage() {
     <div className="max-w-5xl">
       <Link
         to={`/tickets${state?.search ?? ""}`}
-        className="text-sm text-link hover:underline"
+        className="inline-flex items-center gap-2 text-sm text-link hover:underline"
       >
+        <BackIcon />
         Back to tickets
       </Link>
       <TicketView key={id} id={id!} />

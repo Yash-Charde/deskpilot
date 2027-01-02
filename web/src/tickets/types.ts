@@ -81,13 +81,13 @@ export const reasonLabels: Record<ResolutionReason, string> = {
 };
 
 export const eventLabels: Record<TicketEventType, string> = {
-  Created: "created the ticket",
-  Claimed: "claimed the ticket",
-  Unclaimed: "unclaimed the ticket",
-  Resolved: "resolved the ticket",
-  ReopenRequested: "asked to reopen the ticket",
-  ReopenApproved: "approved the reopen request",
-  ReopenRejected: "rejected the reopen request",
-  Closed: "closed the ticket",
-  Reassigned: "moved the ticket",
+  Created: "Created",
+  Claimed: "Claimed",
+  Unclaimed: "Unclaimed",
+  Resolved: "Resolved",
+  ReopenRequested: "Reopen requested",
+  ReopenApproved: "Reopen approved",
+  ReopenRejected: "Reopen rejected",
+  Closed: "Closed",
+  Reassigned: "Moved",
 };
