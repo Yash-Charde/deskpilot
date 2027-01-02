@@ -6,6 +6,7 @@ import { StatusBadge } from "../tickets/StatusBadge";
 import { TicketDetails } from "../tickets/TicketDetails";
 import type { Ticket, TicketEvent } from "../tickets/types";
 import { TicketHistory } from "../tickets/TicketHistory";
+import { TicketActions } from "../tickets/TicketActions";
 
 export function TicketPage() {
   const { id } = useParams();
@@ -48,6 +49,11 @@ function TicketView({ id }: { id: string }) {
 
   if (!ticket.data) return <p className="mt-6 text-muted">Loading ticket...</p>;
 
+  function reloadAll() {
+    ticket.reload();
+    history.reload();
+  }
+
   return (
     <>
       <header className="mt-3 mb-6">
@@ -56,6 +62,9 @@ function TicketView({ id }: { id: string }) {
           {ticket.data.title}
         </h1>
         <StatusBadge ticket={ticket.data} />
+        <div className="mt-4">
+          <TicketActions ticket={ticket.data} onChanged={reloadAll} />
+        </div>
       </header>
 
       <div className="grid items-start gap-6 lg:grid-cols-3">
